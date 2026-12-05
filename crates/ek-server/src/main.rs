@@ -1,3 +1,5 @@
+mod ui;
+
 use axum::{
     extract::{Path, State},
     http::{HeaderMap, StatusCode},
@@ -253,6 +255,11 @@ async fn main() {
     };
 
     let app = Router::new()
+        .route("/", get(ui::login_page))
+        .route("/login", get(ui::login_page))
+        .route("/admin-portal", get(|| ui::portal_page("Admin Portal")))
+        .route("/teacher", get(|| ui::portal_page("Teacher Studio")))
+        .route("/student", get(|| ui::portal_page("Student Portal")))
         .route("/api/v1/core/system-status/", get(system_status))
         .route("/api/v1/auth/login/", post(login))
         .route("/api/v1/auth/me/", get(me))
