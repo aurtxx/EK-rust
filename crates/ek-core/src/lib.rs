@@ -192,3 +192,105 @@ mod tests {
         assert!(att.extend_deadline(0).is_err());
     }
 }
+
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct QuestionOption {
+    pub key: String,
+    pub text: String,
+    pub is_correct: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct QuestionPaper {
+    pub id: Uuid,
+    pub organization_id: Uuid,
+    pub name: String,
+    pub exam_type: String,
+    pub duration_minutes: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Question {
+    pub id: Uuid,
+    pub paper_id: Uuid,
+    pub section: String,
+    pub question_type: String,
+    pub content_text: String,
+    pub options: Vec<QuestionOption>,
+    pub key: String,
+    pub positive_marks: f64,
+    pub negative_marks: f64,
+    pub explanation: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum PaletteState {
+    NotVisited,
+    NotAnswered,
+    Answered,
+    MarkedForReview,
+    AnsweredAndMarked,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CandidateResponse {
+    pub question_id: Uuid,
+    pub selected_answer: Option<String>,
+    pub palette_state: PaletteState,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ExamResult {
+    pub id: Uuid,
+    pub attempt_id: Uuid,
+    pub examination_id: Uuid,
+    pub user_id: Uuid,
+    pub total_score: f64,
+    pub max_score: f64,
+    pub percentage: f64,
+}
+
+pub fn evaluate_attempt(
+    attempt: &ExaminationAttempt,
+    questions: &[Question],
+    responses: &[CandidateResponse],
+) -> ExamResult {
+    let mut total_score = 0.0;
+    let mut max_score = 0.0;
+    let resp_map: HashMap<Uuid, &CandidateResponse> =
+        responses.iter().map(|r| (r.question_id, r)).collect();
+
+    for q in questions {
+        max_score += q.positive_marks;
+        if let Some(resp) = resp_map.get(&q.id) {
+            if let Some(ans) = &resp.selected_answer {
+                let clean = ans.trim();
+                if !clean.is_empty() {
+                    if clean.eq_ignore_ascii_case(q.key.trim()) {
+                        total_score += q.positive_marks;
+                    } else {
+                        total_score -= q.negative_marks;
+                    }
+                }
+            }
+        }
+    }
+
+    let percentage = if max_score > 0.0 {
+        (total_score / max_score) * 100.0
+    } else {
+        0.0
+    };
+
+    ExamResult {
+        id: Uuid::new_v4(),
+        attempt_id: attempt.id,
+        examination_id: attempt.examination_id,
+        user_id: attempt.user_id,
+        total_score,
+        max_score,
+        percentage,
+    }
+}
