@@ -1,0 +1,13 @@
+[package]
+name = "ek-server"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+axum = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+ek-core = { path = "../ek-core" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1.42", features = ["full"] }
+uuid = { version = "1.11", features = ["v4", "serde"] }
